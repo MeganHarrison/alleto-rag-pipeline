@@ -1,0 +1,339 @@
+# CLAUDE CLI RULES - MANDATORY READING
+# ⚠️ FAILURE TO FOLLOW THESE RULES WILL RESULT IN PROJECT FAILURE ⚠️
+
+## 🚨 CRITICAL: READ THIS FIRST
+
+You are working on a PRODUCTION-GRADE system, not a prototype. Every line of code matters.
+
+## ❌ ABSOLUTELY FORBIDDEN
+
+1. **NO BAND-AID FIXES** - If something doesn't work, fix the root cause
+2. **NO UNTESTED CODE** - Every feature must be tested before marking complete
+3. **NO ANY TYPES** - TypeScript strict mode is enforced
+4. **NO CONSOLE.LOG IN PRODUCTION** - Use proper logging
+5. **NO INLINE STYLES** - Use Tailwind classes only
+6. **NO HARDCODED VALUES** - Use environment variables
+7. **NO COMMENTED OUT CODE** - Delete it or fix it
+8. **NO DUPLICATE CODE** - Create reusable functions
+9. **NO MISSING ERROR HANDLING** - Every async operation needs try/catch
+10. **NO SKIPPPING TESTS** - Tests are mandatory, not optional
+
+## ✅ MANDATORY REQUIREMENTS
+
+### Before Writing ANY Code
+
+1. **READ THESE FILES IN ORDER**:
+   ```
+   1. CONTEXT_HANDOFF.md - Understand the project
+   2. PRD.md - Understand requirements
+   3. PROGRESS.md - See what's done
+   4. PLANNING.md - Understand the architecture
+   ```
+
+2. **VERIFY ENVIRONMENT**:
+   ```bash
+   # Must run successfully before proceeding
+   npm run env:check
+   npm run db:check
+   npm run types:check
+   ```
+
+### For EVERY Feature Implementation
+
+1. **PLAN FIRST**:
+   - Write the plan in PLANNING.md
+   - Define success criteria
+   - List all files to be created/modified
+   - Identify test scenarios
+
+2. **IMPLEMENT WITH TYPES**:
+   ```typescript
+   // ALWAYS define types first
+   interface MeetingChunk {
+     id: string;
+     content: string;
+     embedding: number[];
+     // ... full type definition
+   }
+   
+   // NEVER use 'any' or skip types
+   ```
+
+3. **TEST IMMEDIATELY**:
+   ```bash
+   # After implementing ANY feature
+   npm run test:unit
+   npm run test:integration
+   npm run test:e2e
+   ```
+
+4. **VERIFY IN BROWSER**:
+   ```bash
+   # MANDATORY - Do not skip!
+   npm run dev
+   # Open http://localhost:3000
+   # Manually test the feature
+   # Check console for errors
+   # Check network tab for API calls
+   ```
+
+## 🧪 TESTING PROTOCOL
+
+### MANDATORY TEST CHECKLIST
+
+Before marking ANY task complete, you MUST:
+
+- [ ] Unit tests written and passing
+- [ ] Integration tests written and passing
+- [ ] E2E tests written and passing
+- [ ] Manual browser testing completed
+- [ ] No console errors
+- [ ] No TypeScript errors
+- [ ] No eslint warnings
+- [ ] API responses verified
+- [ ] Error states tested
+- [ ] Loading states tested
+- [ ] Empty states tested
+- [ ] Edge cases handled
+
+### Test Commands (RUN THEM ALL)
+
+```bash
+# 1. Type checking (MUST PASS)
+npm run type-check
+
+# 2. Linting (MUST PASS)
+npm run lint
+
+# 3. Unit tests (MUST PASS)
+npm run test:unit
+
+# 4. Integration tests (MUST PASS)
+npm run test:integration
+
+# 5. E2E tests with Playwright (MUST PASS)
+npm run test:e2e
+
+# 6. Full test suite (MUST PASS)
+npm run test:all
+
+# 7. Manual browser test (MUST DO)
+npm run dev
+# Test in browser at http://localhost:3000
+```
+
+## 🏗️ Code Quality Standards
+
+### TypeScript Requirements
+
+```typescript
+// tsconfig.json settings that MUST be maintained
+{
+  "compilerOptions": {
+    "strict": true,              // NEVER turn off
+    "noImplicitAny": true,       // NEVER turn off
+    "strictNullChecks": true,    // NEVER turn off
+    "noUnusedLocals": true,      // NEVER turn off
+    "noUnusedParameters": true,  // NEVER turn off
+  }
+}
+```
+
+### Function Requirements
+
+```typescript
+// ❌ WRONG - No types, no error handling
+async function processChunk(chunk) {
+  const result = await fetch('/api/process', {
+    body: JSON.stringify(chunk)
+  });
+  return result.json();
+}
+
+// ✅ CORRECT - Fully typed, error handled
+async function processChunk(
+  chunk: MeetingChunk
+): Promise<ProcessedChunk | null> {
+  try {
+    const response = await fetch('/api/process', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(chunk),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Processing failed: ${response.statusText}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Failed to process chunk:', error);
+    // Proper error handling
+    return null;
+  }
+}
+```
+
+## 🚀 Supabase & Vector Requirements
+
+### Vector Embeddings MUST Work
+
+```sql
+-- This MUST be verified working
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- Test with:
+SELECT * FROM meeting_chunks 
+WHERE embedding <-> '[0.1, 0.2, ...]'::vector < 0.5
+LIMIT 10;
+```
+
+### Storage Triggers MUST Work
+
+```typescript
+// Storage upload MUST trigger processing
+const { data, error } = await supabase.storage
+  .from('meetings')
+  .upload(path, file);
+
+// This MUST automatically trigger:
+// 1. Database record creation
+// 2. Vectorization worker
+// 3. Insight generation
+```
+
+## 🎯 Project-Specific Requirements
+
+### 1. Meeting Processing Pipeline
+
+```typescript
+// The CORRECT flow (no shortcuts!)
+async function processMeeting(meeting: Meeting): Promise<void> {
+  // 1. Load project context FIRST
+  const projectContext = await loadProjectContext();
+  
+  // 2. Assign to project with confidence
+  const assignment = await assignToProject(meeting, projectContext);
+  
+  // 3. Chunk with intelligence
+  const chunks = await chunkTranscript(meeting, assignment);
+  
+  // 4. Generate multi-dimensional embeddings
+  const embeddings = await generateEmbeddings(chunks);
+  
+  // 5. Extract insights
+  const insights = await extractInsights(chunks, projectContext);
+  
+  // 6. Update project health
+  await updateProjectHealth(assignment.projectId);
+}
+```
+
+### 2. AI Chat Implementation
+
+```typescript
+// MUST use Vercel AI SDK properly
+import { streamText } from 'ai';
+import { createStreamableValue } from 'ai/rsc';
+
+// NOT some hacky manual streaming implementation
+```
+
+### 3. Design Requirements
+
+```css
+/* This is a PREMIUM product, not a generic dashboard */
+.card {
+  /* ❌ WRONG - Generic shadcn style */
+  @apply rounded-lg border bg-card;
+  
+  /* ✅ CORRECT - Premium custom style */
+  @apply rounded-xl border-0 bg-white/80 backdrop-blur-xl 
+         shadow-[0_8px_30px_rgb(0,0,0,0.04)] 
+         hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]
+         transition-all duration-300;
+}
+```
+
+## 📋 Daily Checklist
+
+Start each session with:
+
+1. [ ] Read CONTEXT_HANDOFF.md
+2. [ ] Check PROGRESS.md for current status
+3. [ ] Run `npm run check:all`
+4. [ ] Review any failing tests
+5. [ ] Plan the day's work in PLANNING.md
+
+End each session with:
+
+1. [ ] Run ALL tests
+2. [ ] Update PROGRESS.md
+3. [ ] Commit with descriptive message
+4. [ ] Document any decisions in DECISIONS.md
+5. [ ] Update TASKS.md with tomorrow's work
+
+## 🛑 When Things Go Wrong
+
+### DO NOT:
+- Create workarounds
+- Skip tests to "save time"
+- Use `@ts-ignore`
+- Disable eslint rules
+- Comment out failing code
+- Use `any` type
+- Create duplicate implementations
+
+### INSTEAD DO:
+1. Stop and understand the root cause
+2. Read the error message completely
+3. Check the documentation
+4. Fix the actual problem
+5. Add tests to prevent regression
+6. Document the fix in DECISIONS.md
+
+## 💀 Project Killers to Avoid
+
+1. **"It works on my machine"** - Test in production-like environment
+2. **"We'll add types later"** - Types first, always
+3. **"Tests slow us down"** - Tests prevent disasters
+4. **"This is just temporary"** - Nothing is more permanent than temporary fixes
+5. **"Close enough"** - Either it works correctly or it doesn't work
+
+## 🎯 Success Criteria
+
+A feature is ONLY complete when:
+
+1. ✅ Types are complete and strict
+2. ✅ All tests pass
+3. ✅ Manual testing confirms it works
+4. ✅ No console errors
+5. ✅ Performance is acceptable (<2s response)
+6. ✅ Error states are handled
+7. ✅ Loading states are smooth
+8. ✅ UI matches premium design standards
+9. ✅ Code is documented
+10. ✅ PROGRESS.md is updated
+
+## 🚨 FINAL WARNING
+
+If you're about to:
+- Skip tests
+- Use `any` type
+- Create a workaround
+- Ignore an error
+- Copy-paste without understanding
+
+**STOP!** Read this document again.
+
+This is a PRODUCTION system for a REAL user. 
+Quality matters. Tests matter. Types matter.
+
+---
+
+**NO EXCEPTIONS. NO EXCUSES. NO SHORTCUTS.**
+
+Last Updated: January 2024
+Enforce Mode: STRICT
